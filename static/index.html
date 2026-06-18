@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AI Threat Risk Scoring System</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:#020b06;font-family:'Rajdhani',sans-serif;color:#c8ffd4;min-height:100vh;}
+:root{--g:#00ff6a;--gd:#00c94f;--gdk:#003d1a;--red:#ff2d2d;--yel:#ffe04a;--bg:#020b06;--bg2:#060f08;--bg3:#0a1a0d;--bdr:#0f3d1e;--txt:#c8ffd4;--txm:#4d8a60;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,106,0.009) 2px,rgba(0,255,106,0.009) 4px);pointer-events:none;z-index:999;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--gdk);}
+.wrap{max-width:1140px;margin:0 auto;padding:32px 20px;}
+.hdr{margin-bottom:28px;animation:fdDown .6s ease both;}
+.hdr-tag{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--gd);letter-spacing:4px;margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+.hdr-tag::before{content:'';width:6px;height:6px;background:var(--g);border-radius:50%;box-shadow:0 0 8px var(--g);animation:blink 1.4s infinite;flex-shrink:0;}
+.hdr h1{font-size:clamp(24px,4vw,42px);font-weight:700;color:#fff;letter-spacing:-1px;line-height:1;}
+.hdr h1 em{color:var(--g);text-shadow:0 0 20px rgba(0,255,106,.4);font-style:normal;}
+.hdr-sub{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--txm);margin-top:6px;letter-spacing:1px;}
+.divider{height:1px;background:linear-gradient(90deg,var(--g),transparent 60%);margin:16px 0;opacity:.35;}
+.status-bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--bg3);border:1px solid var(--bdr);margin-bottom:16px;font-family:'Share Tech Mono',monospace;font-size:10px;}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.status-dot.ok{background:var(--g);box-shadow:0 0 6px var(--g);}
+.status-dot.err{background:var(--red);box-shadow:0 0 6px var(--red);}
+.status-dot.checking{background:var(--yel);box-shadow:0 0 6px var(--yel);animation:blink .8s infinite;}
+.nav-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:20px;}
+.tab{background:var(--bg3);border:1px solid var(--bdr);color:var(--txm);padding:7px 13px;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;transition:all .15s;clip-path:polygon(7px 0%,100% 0%,calc(100% - 7px) 100%,0% 100%);}
+.tab:hover{border-color:var(--gd);color:var(--g);}
+.tab.active{background:var(--gdk);border-color:var(--g);color:var(--g);}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+@media(max-width:720px){.grid{grid-template-columns:1fr;}}
+.panel{background:var(--bg2);border:1px solid var(--bdr);border-top:2px solid var(--g);padding:20px;position:relative;}
+.panel-label{position:absolute;top:-10px;left:14px;background:var(--bg);padding:0 8px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--g);letter-spacing:2px;}
+.type-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px;}
+.irow{display:flex;gap:8px;align-items:flex-start;}
+.tinput{flex:1;background:#030e07;border:1px solid var(--bdr);color:var(--txt);font-family:'Share Tech Mono',monospace;font-size:12px;padding:12px 14px;outline:none;transition:border-color .2s;resize:vertical;min-height:80px;width:100%;}
+.tinput:focus{border-color:var(--gd);box-shadow:0 0 0 1px rgba(0,255,106,.12);}
+.tinput.err-border{border-color:var(--red);}
+.tinput::placeholder{color:#1a3d25;}
+.addbtn{background:transparent;border:1px solid var(--g);color:var(--g);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;padding:12px 16px;cursor:pointer;transition:all .15s;white-space:nowrap;clip-path:polygon(7px 0%,100% 0%,calc(100% - 7px) 100%,0% 100%);}
+.addbtn:hover{background:var(--gdk);}
+.hint{font-family:'Share Tech Mono',monospace;font-size:9px;color:#2a5535;margin-top:5px;}
+.vmsg{font-family:'Share Tech Mono',monospace;font-size:10px;margin-top:5px;}
+.vmsg.ok{color:var(--gd);}.vmsg.no{color:var(--red);}
+.uplabel{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--txm);letter-spacing:2px;margin:16px 0 8px;display:flex;align-items:center;gap:8px;}
+.uplabel::after{content:'';flex:1;height:1px;background:var(--bdr);}
+.drop{border:1px dashed var(--bdr);padding:20px;text-align:center;cursor:pointer;transition:all .2s;background:#030e07;}
+.drop:hover,.drop.over{border-color:var(--gd);background:var(--gdk);}
+.drop-ico{font-size:22px;opacity:.5;display:block;margin-bottom:5px;}
+.drop-t{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--txm);}
+.drop-t strong{color:var(--gd);}
+.drop-s{font-family:'Share Tech Mono',monospace;font-size:9px;color:#1a3d25;margin-top:4px;}
+.flist{margin-top:8px;display:flex;flex-direction:column;gap:4px;}
+.fitem{display:flex;align-items:center;gap:8px;background:var(--gdk);border:1px solid var(--bdr);border-left:3px solid var(--g);padding:7px 10px;}
+.fname{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--g);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fsz{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--txm);}
+.fioc-cnt{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--gd);background:rgba(0,200,80,.08);padding:2px 5px;border:1px solid rgba(0,200,80,.25);}
+.frem{background:none;border:none;color:var(--txm);cursor:pointer;font-size:13px;transition:color .15s;padding:0 3px;}
+.frem:hover{color:var(--red);}
+.qhdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.qtit{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--txm);letter-spacing:2px;}
+.qcnt{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--g);background:var(--gdk);border:1px solid var(--bdr);padding:2px 7px;}
+.qempty{text-align:center;padding:18px;font-family:'Share Tech Mono',monospace;font-size:10px;color:#1a3d25;letter-spacing:1px;border:1px dashed var(--bdr);}
+.qscroll{max-height:260px;overflow-y:auto;}
+.qitem{display:flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid var(--bdr);background:var(--bg3);margin-bottom:3px;position:relative;overflow:hidden;}
+.qitem::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--g);box-shadow:0 0 6px var(--g);}
+.qtype{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--g);letter-spacing:2px;background:var(--gdk);padding:2px 6px;border:1px solid rgba(0,255,106,.2);min-width:50px;text-align:center;flex-shrink:0;}
+.qval{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--txt);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.qdel{background:none;border:none;color:var(--txm);cursor:pointer;font-size:12px;transition:color .15s;padding:0 3px;flex-shrink:0;}
+.qdel:hover{color:var(--red);}
+.abtn{width:100%;margin-top:12px;background:var(--g);border:none;color:#000;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;padding:14px;cursor:pointer;font-weight:700;text-transform:uppercase;transition:all .2s;clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);position:relative;}
+.abtn:hover{box-shadow:0 0 22px rgba(0,255,106,.4);}
+.abtn:disabled{opacity:.3;cursor:not-allowed;}
+.results-wrap{animation:fdUp .4s ease both;}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+.res-count{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--txm);letter-spacing:2px;}
+.pdf-btn{display:flex;align-items:center;gap:7px;background:transparent;border:1px solid var(--gd);color:var(--gd);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;padding:9px 16px;cursor:pointer;transition:all .2s;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);}
+.pdf-btn:hover{background:var(--gdk);border-color:var(--g);color:var(--g);box-shadow:0 0 14px rgba(0,255,106,.2);}
+.pdf-btn:disabled{opacity:.4;cursor:not-allowed;}
+.sumbar{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px;}
+@media(max-width:580px){.sumbar{grid-template-columns:repeat(3,1fr);}}
+.sumstat{background:var(--bg2);border:1px solid var(--bdr);padding:12px;text-align:center;}
+.sumstat-n{font-size:26px;font-weight:700;font-family:'Rajdhani',sans-serif;}
+.sumstat-l{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--txm);letter-spacing:2px;margin-top:2px;}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(305px,1fr));gap:14px;}
+.rcard{background:var(--bg2);border:1px solid var(--bdr);border-top:2px solid;padding:18px;}
+.rcard-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.rcard-type{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;padding:3px 7px;border:1px solid;}
+.rcard-sev{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;font-weight:700;}
+.rcard-val{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--txt);margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8;}
+.gauge-wrap{margin:10px 0;text-align:center;}
+.gauge-num{font-size:44px;font-weight:700;font-family:'Rajdhani',sans-serif;line-height:1;}
+.gauge-bar{height:5px;background:var(--bg3);margin-top:8px;overflow:hidden;}
+.gauge-fill{height:100%;transition:width .8s cubic-bezier(.4,0,.2,1);}
+.meta-row{display:flex;justify-content:space-between;margin-bottom:7px;}
+.meta-k{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--txm);}
+.meta-v{font-family:'Share Tech Mono',monospace;font-size:9px;}
+.sec{margin-top:10px;}
+.sec-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--txm);letter-spacing:2px;margin-bottom:5px;display:flex;align-items:center;gap:6px;}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--bdr);}
+.sec-text{font-family:'Rajdhani',sans-serif;font-size:13px;color:#9abfa5;line-height:1.5;}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;}
+.tag{font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 7px;border:1px solid;letter-spacing:1px;}
+.rec-list{list-style:none;}
+.rec-list li{font-family:'Share Tech Mono',monospace;font-size:10px;color:#9abfa5;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.03);display:flex;gap:7px;align-items:flex-start;}
+.rec-list li::before{content:'→';color:var(--g);flex-shrink:0;}
+.skel{background:linear-gradient(90deg,var(--bg3) 25%,var(--gdk) 50%,var(--bg3) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:2px;}
+.skel-card{background:var(--bg2);border:1px solid var(--bdr);border-top:2px solid var(--gdk);padding:18px;margin-bottom:14px;}
+.errbox{background:rgba(255,45,45,.06);border:1px solid rgba(255,45,45,.3);padding:14px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--red);margin-top:10px;display:flex;gap:10px;align-items:flex-start;}
+.hist-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--bdr);background:var(--bg3);margin-bottom:3px;cursor:pointer;transition:all .15s;}
+.hist-row:hover{border-color:var(--gd);background:var(--bg2);}
+.demo-btn{display:block;width:100%;background:none;border:1px solid var(--bdr);color:var(--txm);font-family:'Share Tech Mono',monospace;font-size:10px;padding:6px 10px;cursor:pointer;text-align:left;margin-bottom:3px;transition:all .15s;}
+.demo-btn:hover{border-color:var(--gd);color:var(--g);}
+.spin{display:inline-block;animation:spin .8s linear infinite;}
+@keyframes fdDown{from{opacity:0;transform:translateY(-12px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fdUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.15;}}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+@keyframes spin{from{transform:rotate(0);}to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="hdr">
+    <div class="hdr-tag">NOVATHON HACKATHON 1.0 // GENAI / DATA SCIENCE // CYBERSECURITY</div>
+    <h1>AI THREAT <em>RISK SCORING</em> SYSTEM</h1>
+    <div class="hdr-sub">// REAL-TIME THREAT INTELLIGENCE — INDIVIDUAL IOC SCORING — POWERED BY GROQ API</div>
+    <div class="divider"></div>
+  </div>
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <div class="status-dot checking" id="status-dot"></div>
+    <span style="color:var(--txm)">BACKEND SERVER:</span>
+    <span id="status-text" style="color:var(--yel)">CONNECTING…</span>
+    <span style="margin-left:auto;color:var(--txm)">MODEL: groq</span>
+  </div>
+
+  <!-- Nav Tabs -->
+  <div class="nav-tabs">
+    <button class="tab active" onclick="switchTab('input')" id="tab-input">INPUT (<span id="total-q">0</span>)</button>
+    <button class="tab" onclick="switchTab('results')" id="tab-results">RESULTS</button>
+    <button class="tab" onclick="switchTab('history')" id="tab-history">HISTORY (0)</button>
+  </div>
+
+  <!-- INPUT TAB -->
+  <div id="view-input">
+    <div class="grid">
+      <!-- Left panel: Entry -->
+      <div class="panel">
+        <div class="panel-label">// THREAT ENTRY</div>
+        <div class="type-tabs" id="type-tabs"></div>
+        <div class="irow">
+          <textarea class="tinput" id="ioc-input" rows="4" placeholder=""></textarea>
+          <button class="addbtn" onclick="addManual()">ADD →</button>
+        </div>
+        <div class="hint" id="input-hint"></div>
+        <div class="vmsg" id="vmsg"></div>
+
+        <div class="uplabel">// FILE UPLOAD — IOCs AUTO-EXTRACTED</div>
+        <div class="drop" id="drop-zone" onclick="document.getElementById('file-input').click()">
+          <span class="drop-ico">⬡</span>
+          <div class="drop-t">Drop or <strong>browse</strong></div>
+          <div class="drop-s">JSON · CSV · LOG · TXT — IPs, URLs, CVEs, hashes extracted individually</div>
+        </div>
+        <input type="file" id="file-input" style="display:none" multiple accept=".json,.csv,.log,.txt"/>
+        <div class="flist" id="file-list"></div>
+      </div>
+
+      <!-- Right panel: Queue -->
+      <div class="panel">
+        <div class="panel-label">// ANALYSIS QUEUE</div>
+        <div class="qhdr" style="margin-top:4px">
+          <span class="qtit">INDIVIDUAL IOCs QUEUED</span>
+          <span class="qcnt" id="queue-count">0</span>
+        </div>
+        <div class="qscroll" id="queue-list">
+          <div class="qempty">[ QUEUE EMPTY — ADD THREATS ABOVE ]</div>
+        </div>
+        <button class="abtn" id="analyze-btn" onclick="runAnalysis()" disabled>
+          ⬡ SCORE 0 IOCs INDIVIDUALLY
+        </button>
+        <div id="server-offline-msg" style="display:none" class="errbox">
+          <span>⚠</span><span>Backend offline. Run: <strong>python server.py</strong></span>
+        </div>
+        <div id="error-box" style="display:none" class="errbox">
+          <span>⚠</span><span id="error-text"></span>
+        </div>
+
+        <!-- Demo samples -->
+        <div style="margin-top:16px;padding:12px 14px;background:var(--bg3);border:1px solid var(--bdr)">
+          <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--txm);letter-spacing:2px;margin-bottom:8px">// DEMO SAMPLES</div>
+          <button class="demo-btn" onclick="addDemo('IP','45.33.32.156')">+ [IP] 45.33.32.156</button>
+          <button class="demo-btn" onclick="addDemo('IP','185.220.101.45')">+ [IP] 185.220.101.45</button>
+          <button class="demo-btn" onclick="addDemo('URL','http://malware-download.xyz/payload.exe')">+ [URL] http://malware-download.xyz/payload.exe</button>
+          <button class="demo-btn" onclick="addDemo('CVE','CVE-2024-3094')">+ [CVE] CVE-2024-3094</button>
+          <button class="demo-btn" onclick="addDemo('HASH','5f4dcc3b5aa765d61d8327deb882cf99')">+ [HASH] 5f4dcc3b5aa765d61d8327deb882cf99</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS TAB -->
+  <div id="view-results" style="display:none">
+    <div id="loading-area" style="display:none">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--gd);margin-bottom:14px;display:flex;align-items:center;gap:10px">
+        <span class="spin">⬡</span> <span id="load-msg">RUNNING AI ANALYSIS…</span>
+      </div>
+      <div id="skeletons"></div>
+    </div>
+    <div id="results-area" style="display:none" class="results-wrap">
+      <div class="toolbar">
+        <span class="res-count" id="res-count">// 0 RESULTS</span>
+        <button class="pdf-btn" onclick="exportPDF()" id="pdf-btn">⬇ DOWNLOAD PDF REPORT</button>
+      </div>
+      <div class="sumbar" id="summary-bar"></div>
+      <div class="res-grid" id="res-grid"></div>
+    </div>
+    <div id="no-results" style="display:none">
+      <div class="qempty" style="padding:40px">[ NO RESULTS — ADD THREATS IN INPUT TAB ]</div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="view-history" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--txm);letter-spacing:2px">
+        // HISTORY — <span id="hist-count">0</span> RECORDS
+      </span>
+      <button class="pdf-btn" id="hist-view-all" onclick="viewAllHistory()" style="display:none">VIEW ALL IN RESULTS →</button>
+    </div>
+    <div id="history-list">
+      <div class="qempty">[ NO HISTORY YET ]</div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+const state = {
+  activeType: 'ip',
+  queue: [],
+  files: [],
+  results: [],
+  history: [],
+  serverOk: null,
+  loading: false,
+  currentTab: 'input',
+};
+
+const THREAT_TYPES = [
+  { id: 'ip',   label: 'IP Address', placeholder: 'One per line:\n45.33.32.156\n185.220.101.45', pattern: /^(\d{1,3}\.){3}\d{1,3}$/ },
+  { id: 'url',  label: 'URL',        placeholder: 'One per line:\nhttp://malicious.xyz', pattern: /^https?:\/\/.+/ },
+  { id: 'hash', label: 'File Hash',  placeholder: 'One per line (MD5 / SHA1 / SHA256)', pattern: /^[a-fA-F0-9]{32,64}$/ },
+  { id: 'cve',  label: 'CVE ID',     placeholder: 'One per line:\nCVE-2024-3094', pattern: /^CVE-\d{4}-\d{4,}$/i },
+  { id: 'log',  label: 'Raw Log',    placeholder: 'Paste raw log / syslog / event text…', pattern: null },
+];
+
+const SEV = {
+  CRITICAL: { color: '#ff2d2d', glow: 'rgba(255,45,45,0.35)', bg: 'rgba(255,45,45,0.08)' },
+  HIGH:     { color: '#ff7c2d', glow: 'rgba(255,124,45,0.3)',  bg: 'rgba(255,124,45,0.07)' },
+  MEDIUM:   { color: '#ffe04a', glow: 'rgba(255,224,74,0.28)', bg: 'rgba(255,224,74,0.06)' },
+  LOW:      { color: '#00ff6a', glow: 'rgba(0,255,106,0.3)',   bg: 'rgba(0,255,106,0.06)' },
+};
+
+function uid() { return `${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+function fmtSz(b) { return b<1024?b+'B':b<1048576?(b/1024).toFixed(1)+'KB':(b/1048576).toFixed(1)+'MB'; }
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+function init() {
+  buildTypeTabs();
+  checkHealth();
+  setupDragDrop();
+  document.getElementById('file-input').addEventListener('change', e => processFiles(e.target.files));
+  document.getElementById('ioc-input').addEventListener('input', onInput);
+  document.getElementById('ioc-input').addEventListener('keydown', e => { if(e.key==='Enter'&&e.ctrlKey) addManual(); });
+}
+
+function buildTypeTabs() {
+  const container = document.getElementById('type-tabs');
+  container.innerHTML = THREAT_TYPES.map(t =>
+    `<button class="tab ${t.id===state.activeType?'active':''}" onclick="setType('${t.id}')">${t.label}</button>`
+  ).join('');
+  updatePlaceholder();
+}
+
+function setType(id) {
+  state.activeType = id;
+  document.getElementById('ioc-input').value = '';
+  document.getElementById('vmsg').textContent = '';
+  buildTypeTabs();
+}
+
+function updatePlaceholder() {
+  const t = THREAT_TYPES.find(x => x.id === state.activeType);
+  document.getElementById('ioc-input').placeholder = t.placeholder;
+  document.getElementById('input-hint').textContent =
+    state.activeType !== 'log' ? '↑ Multiple values — one per line. Each gets its own score. Ctrl+Enter to add.' : '';
+}
+
+// ── Health check ──────────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch('/health');
+    const d = await r.json();
+    state.serverOk = true;
+    const dot = document.getElementById('status-dot');
+    dot.className = 'status-dot ok';
+    document.getElementById('status-text').textContent = 'CONNECTED — Python/Groq backend running';
+    document.getElementById('status-text').style.color = 'var(--g)';
+    document.getElementById('server-offline-msg').style.display = 'none';
+  } catch {
+    state.serverOk = false;
+    document.getElementById('status-dot').className = 'status-dot err';
+    document.getElementById('status-text').textContent = 'OFFLINE — run: python server.py';
+    document.getElementById('status-text').style.color = 'var(--red)';
+    document.getElementById('server-offline-msg').style.display = 'flex';
+  }
+  updateAnalyzeBtn();
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  state.currentTab = tab;
+  ['input','results','history'].forEach(t => {
+    document.getElementById(`view-${t}`).style.display = t===tab ? 'block' : 'none';
+    document.getElementById(`tab-${t}`).classList.toggle('active', t===tab);
+  });
+}
+
+// ── Input validation ──────────────────────────────────────────────────────────
+function onInput() {
+  const v = document.getElementById('ioc-input').value;
+  const vmsg = document.getElementById('vmsg');
+  const input = document.getElementById('ioc-input');
+  const t = THREAT_TYPES.find(x => x.id === state.activeType);
+  if (v.trim() && state.activeType !== 'log') {
+    const lines = v.split('\n').map(l=>l.trim()).filter(Boolean);
+    const bad = lines.filter(l => t.pattern && !t.pattern.test(l));
+    if (lines.length && bad.length === 0) {
+      vmsg.textContent = `✓ ${lines.length} VALID — CTRL+ENTER TO ADD`;
+      vmsg.className = 'vmsg ok';
+      input.classList.remove('err-border');
+    } else if (bad.length) {
+      vmsg.textContent = `✗ INVALID: ${bad[0]}`;
+      vmsg.className = 'vmsg no';
+      input.classList.add('err-border');
+    } else { vmsg.textContent = ''; input.classList.remove('err-border'); }
+  } else { vmsg.textContent = ''; input.classList.remove('err-border'); }
+}
+
+// ── Add IOC manually ──────────────────────────────────────────────────────────
+function addManual() {
+  const raw = document.getElementById('ioc-input').value.trim();
+  if (!raw) return;
+  let iocs;
+  if (state.activeType === 'log') {
+    iocs = [{ type: 'LOG', value: raw }];
+  } else {
+    const t = THREAT_TYPES.find(x => x.id === state.activeType);
+    iocs = raw.split('\n').map(l=>l.trim()).filter(l => l && (!t.pattern || t.pattern.test(l)))
+               .map(value => ({ type: state.activeType.toUpperCase(), value }));
+  }
+  if (!iocs.length) {
+    document.getElementById('vmsg').textContent = '✗ NO VALID ENTRIES';
+    document.getElementById('vmsg').className = 'vmsg no';
+    return;
+  }
+  iocs.forEach(ioc => state.queue.unshift({ id: `M-${uid()}`, ...ioc }));
+  document.getElementById('ioc-input').value = '';
+  document.getElementById('vmsg').textContent = '';
+  renderQueue();
+}
+
+function addDemo(type, value) {
+  state.queue.unshift({ id: `M-${uid()}`, type, value });
+  renderQueue();
+}
+
+// ── Queue render ──────────────────────────────────────────────────────────────
+function renderQueue() {
+  const fileIOCs = state.files.flatMap(f => f.iocs);
+  const total = state.queue.length + fileIOCs.length;
+  document.getElementById('total-q').textContent = total;
+  document.getElementById('queue-count').textContent = total;
+  document.getElementById('tab-input').innerHTML = `INPUT (<span id="total-q">${total}</span>)`;
+
+  const list = document.getElementById('queue-list');
+  if (total === 0) {
+    list.innerHTML = '<div class="qempty">[ QUEUE EMPTY — ADD THREATS ABOVE ]</div>';
+  } else {
+    list.innerHTML = [
+      ...state.queue.map(item => `
+        <div class="qitem">
+          <span class="qtype">${item.type}</span>
+          <span class="qval" title="${item.value}">${item.value}</span>
+          <button class="qdel" onclick="removeFromQueue('${item.id}')">✕</button>
+        </div>`),
+      ...fileIOCs.map(ioc => `
+        <div class="qitem">
+          <span class="qtype">${ioc.type}</span>
+          <span class="qval" title="${ioc.value}">${ioc.value}</span>
+          <span style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--txm)">FILE</span>
+        </div>`)
+    ].join('');
+  }
+  renderFileList();
+  updateAnalyzeBtn();
+}
+
+function removeFromQueue(id) {
+  state.queue = state.queue.filter(x => x.id !== id);
+  renderQueue();
+}
+
+function updateAnalyzeBtn() {
+  const fileIOCs = state.files.flatMap(f => f.iocs);
+  const total = state.queue.length + fileIOCs.length;
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = total === 0 || state.loading || !state.serverOk;
+  btn.textContent = state.loading
+    ? '⬡ ANALYZING…'
+    : `⬡ SCORE ${total} IOC${total!==1?'s':''} INDIVIDUALLY`;
+}
+
+// ── File upload ───────────────────────────────────────────────────────────────
+function setupDragDrop() {
+  const zone = document.getElementById('drop-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('over');
+    processFiles(e.dataTransfer.files);
+  });
+}
+
+function processFiles(list) {
+  Array.from(list).forEach(file => {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['json','csv','txt','log'].includes(ext)) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const text = e.target.result;
+      let iocs = ext==='json' ? extractFromJSON(text) : ext==='csv' ? extractFromCSV(text) : extractFromText(text);
+      iocs = iocs.map((ioc,i) => ({ ...ioc, id: `F-${uid()}-${i}` }));
+      state.files.push({ id: `FILE-${uid()}`, name: file.name, size: file.size, ext, iocs });
+      renderQueue();
+    };
+    reader.readAsText(file);
+  });
+}
+
+function renderFileList() {
+  const el = document.getElementById('file-list');
+  if (!state.files.length) { el.innerHTML = ''; return; }
+  el.innerHTML = state.files.map(f => `
+    <div class="fitem">
+      <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--g)">.${f.ext.toUpperCase()}</span>
+      <span class="fname">${f.name}</span>
+      <span class="fsz">${fmtSz(f.size)}</span>
+      <span class="fioc-cnt">${f.iocs.length} IOC${f.iocs.length!==1?'s':''}</span>
+      <button class="frem" onclick="removeFile('${f.id}')">✕</button>
+    </div>`).join('');
+}
+
+function removeFile(id) {
+  state.files = state.files.filter(x => x.id !== id);
+  renderQueue();
+}
+
+// ── IOC Extraction ────────────────────────────────────────────────────────────
+function extractFromText(text) {
+  const iocs=[]; const seen=new Set();
+  const add=(type,value)=>{const k=`${type}:${value}`;if(!seen.has(k)){seen.add(k);iocs.push({type,value});}};
+  for(const m of text.matchAll(/\b(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\b/g)) add('IP',m[1]);
+  for(const m of text.matchAll(/https?:\/\/[^\s"'<>\]},;]+/g)) add('URL',m[0].replace(/[.,;)]+$/,''));
+  for(const m of text.matchAll(/CVE-\d{4}-\d{4,}/gi)) add('CVE',m[0].toUpperCase());
+  for(const m of text.matchAll(/\b[a-fA-F0-9]{64}\b|\b[a-fA-F0-9]{40}\b|\b[a-fA-F0-9]{32}\b/g)) add('HASH',m[0].toLowerCase());
+  return iocs.length ? iocs : [{ type:'LOG', value:text.slice(0,600) }];
+}
+function extractFromCSV(text) {
+  const lines=text.trim().split('\n');
+  if(lines.length<2) return extractFromText(text);
+  const hdr=lines[0].toLowerCase().split(',').map(h=>h.trim().replace(/"/g,''));
+  const typeCol=hdr.findIndex(h=>['type','indicator_type','kind'].includes(h));
+  const valCol=hdr.findIndex(h=>['value','indicator_value','ioc','ip','url','hash','indicator'].includes(h));
+  const iocs=[]; const seen=new Set();
+  for(let i=1;i<lines.length;i++){
+    const cols=lines[i].split(',').map(c=>c.trim().replace(/"/g,''));
+    if(typeCol!==-1&&valCol!==-1&&cols[valCol]){
+      const k=`${cols[typeCol]}:${cols[valCol]}`;
+      if(!seen.has(k)){seen.add(k);iocs.push({type:cols[typeCol].toUpperCase(),value:cols[valCol]});}
+    } else { extractFromText(cols.join(' ')).forEach(ioc=>{const k=`${ioc.type}:${ioc.value}`;if(!seen.has(k)){seen.add(k);iocs.push(ioc);}}); }
+  }
+  return iocs.length ? iocs : extractFromText(text);
+}
+function extractFromJSON(text) {
+  try {
+    const data=JSON.parse(text);
+    const items=Array.isArray(data)?data:(data.alerts||data.iocs||data.indicators||[data]);
+    const iocs=[]; const seen=new Set();
+    const add=(type,value)=>{if(!value)return;const k=`${type}:${value}`;if(!seen.has(k)){seen.add(k);iocs.push({type,value});}};
+    items.forEach(item=>{
+      if(item.type&&item.value) add(item.type.toUpperCase(),item.value);
+      add('IP',item.source_ip||item.ip); add('URL',item.destination_url||item.url);
+      add('HASH',item.file_hash||item.hash); add('CVE',item.cve_id||item.cve);
+      if(item.indicator_type&&item.indicator_value) add(item.indicator_type.toUpperCase(),item.indicator_value);
+    });
+    return iocs.length ? iocs : extractFromText(text);
+  } catch { return extractFromText(text); }
+}
+
+// ── Analysis ──────────────────────────────────────────────────────────────────
+async function analyzeChunk(iocs) {
+  const res = await fetch('/api/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ iocs }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(err.error || `Server error ${res.status}`);
+  }
+  return (await res.json()).results;
+}
+
+async function runAnalysis() {
+  const fileIOCs = state.files.flatMap(f => f.iocs);
+  const allIOCs = [...state.queue, ...fileIOCs];
+  if (!allIOCs.length) return;
+
+  state.loading = true;
+  state.results = [];
+  document.getElementById('error-box').style.display = 'none';
+  switchTab('results');
+
+  document.getElementById('loading-area').style.display = 'block';
+  document.getElementById('results-area').style.display = 'none';
+  document.getElementById('no-results').style.display = 'none';
+
+  // Skeletons
+  const skels = document.getElementById('skeletons');
+  skels.innerHTML = Array.from({length:Math.min(allIOCs.length,6)}).map(()=>`
+    <div class="skel-card">
+      <div class="skel" style="height:10px;width:40%;margin-bottom:12px"></div>
+      <div class="skel" style="height:36px;width:52%;margin:0 auto 10px"></div>
+      <div class="skel" style="height:4px;margin-bottom:16px"></div>
+      <div class="skel" style="height:8px;width:70%;margin-bottom:7px"></div>
+      <div class="skel" style="height:8px;width:55%"></div>
+    </div>`).join('');
+
+  updateAnalyzeBtn();
+
+  const CHUNK=8; const all=[];
+  for (let i=0; i<allIOCs.length; i+=CHUNK) {
+    const chunk = allIOCs.slice(i, i+CHUNK);
+    document.getElementById('load-msg').textContent =
+      `SCORING IOC ${i+1}–${Math.min(i+CHUNK,allIOCs.length)} OF ${allIOCs.length}…`;
+    try {
+      const res = await analyzeChunk(chunk);
+      all.push(...res);
+    } catch(err) {
+      document.getElementById('error-text').textContent = err.message;
+      document.getElementById('error-box').style.display = 'flex';
+      document.getElementById('loading-area').style.display = 'none';
+      state.loading = false;
+      updateAnalyzeBtn();
+      return;
+    }
+  }
+
+  state.results = all;
+  state.history = [...all.map(r=>({...r, ts:new Date().toLocaleTimeString('en-US',{hour12:false})})), ...state.history].slice(0,100);
+  state.queue = []; state.files = [];
+  state.loading = false;
+
+  document.getElementById('loading-area').style.display = 'none';
+  renderResults();
+  renderHistory();
+  renderQueue();
+  updateAnalyzeBtn();
+}
+
+// ── Render results ────────────────────────────────────────────────────────────
+function renderResults() {
+  if (!state.results.length) {
+    document.getElementById('no-results').style.display = 'block';
+    return;
+  }
+  document.getElementById('results-area').style.display = 'block';
+  document.getElementById('tab-results').textContent = `RESULTS (${state.results.length})`;
+  document.getElementById('res-count').textContent = `// ${state.results.length} RESULT${state.results.length!==1?'S':''} — INDIVIDUAL SCORE PER IOC`;
+
+  // Summary
+  const counts={CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0};
+  state.results.forEach(r=>{if(counts[r.severity]!==undefined)counts[r.severity]++;});
+  const avg=Math.round(state.results.reduce((a,r)=>a+r.risk_score,0)/state.results.length);
+  const avgC=SEV[avg>=80?'CRITICAL':avg>=60?'HIGH':avg>=35?'MEDIUM':'LOW'];
+  document.getElementById('summary-bar').innerHTML = [
+    ...Object.entries(counts).map(([sev,cnt])=>{
+      const c=SEV[sev];
+      return `<div class="sumstat" style="border-top:2px solid ${c.color}">
+        <div class="sumstat-n" style="color:${c.color}">${cnt}</div>
+        <div class="sumstat-l">${sev}</div></div>`;
+    }),
+    `<div class="sumstat" style="border-top:2px solid ${avgC.color}">
+      <div class="sumstat-n" style="color:${avgC.color}">${avg}</div>
+      <div class="sumstat-l">AVG SCORE</div></div>`
+  ].join('');
+
+  // Cards
+  document.getElementById('res-grid').innerHTML = state.results.map((r,idx) => {
+    const c = SEV[r.severity] || SEV.LOW;
+    const mitreHtml = r.mitre_tags?.length
+      ? `<div class="sec"><div class="sec-label">MITRE ATT&amp;CK</div><div class="tags">
+          ${r.mitre_tags.map(t=>`<span class="tag" style="color:${c.color};border-color:${c.color}44;background:${c.bg}">${t}</span>`).join('')}
+         </div></div>` : '';
+    const recsHtml = r.recommendations?.length
+      ? `<ul class="rec-list">${r.recommendations.map(rc=>`<li>${rc}</li>`).join('')}</ul>` : '';
+    return `<div class="rcard" style="border-top-color:${c.color}">
+      <div class="rcard-hdr">
+        <span class="rcard-type" style="color:${c.color};border-color:${c.color};background:${c.bg}">${r.type}</span>
+        <span class="rcard-sev" style="color:${c.color};text-shadow:0 0 10px ${c.glow}">${r.severity}</span>
+      </div>
+      <div class="rcard-val" title="${r.value}">${r.value}</div>
+      <div class="gauge-wrap">
+        <div class="gauge-num" style="color:${c.color};text-shadow:0 0 16px ${c.glow}">${r.risk_score}<span style="font-size:15px;opacity:.4">/100</span></div>
+        <div class="gauge-bar"><div class="gauge-fill" style="width:${r.risk_score}%;background:linear-gradient(90deg,${c.color}66,${c.color});box-shadow:0 0 8px ${c.glow}"></div></div>
+      </div>
+      <div class="meta-row"><span class="meta-k">CATEGORY</span><span class="meta-v" style="color:${c.color}">${r.threat_category}</span></div>
+      <div class="meta-row"><span class="meta-k">CONFIDENCE</span><span class="meta-v" style="color:var(--gd)">${r.confidence}%</span></div>
+      ${mitreHtml}
+      <div class="sec"><div class="sec-label">ANALYSIS</div><p class="sec-text">${r.reasoning}</p></div>
+      ${r.ioc_details?`<div class="sec"><div class="sec-label">IOC DETAIL</div><p class="sec-text">${r.ioc_details}</p></div>`:''}
+      <div class="sec"><div class="sec-label">REMEDIATION</div>${recsHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── History ───────────────────────────────────────────────────────────────────
+function renderHistory() {
+  document.getElementById('tab-history').textContent = `HISTORY (${state.history.length})`;
+  document.getElementById('hist-count').textContent = state.history.length;
+  document.getElementById('hist-view-all').style.display = state.history.length ? 'flex' : 'none';
+
+  if (!state.history.length) {
+    document.getElementById('history-list').innerHTML = '<div class="qempty">[ NO HISTORY YET ]</div>';
+    return;
+  }
+  document.getElementById('history-list').innerHTML = state.history.map((r,i) => {
+    const c = SEV[r.severity] || SEV.LOW;
+    return `<div class="hist-row" onclick="viewSingle(${i})">
+      <span style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:${c.color};min-width:44px">${r.risk_score}</span>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:8px;background:var(--gdk);color:var(--g);padding:2px 6px;border:1px solid rgba(0,255,106,.2);flex-shrink:0">${r.type}</span>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--txt);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.value}</span>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:${c.color};letter-spacing:2px">${r.severity}</span>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--txm)">${r.ts}</span>
+    </div>`;
+  }).join('');
+}
+
+function viewSingle(idx) {
+  state.results = [state.history[idx]];
+  switchTab('results');
+  document.getElementById('loading-area').style.display = 'none';
+  document.getElementById('no-results').style.display = 'none';
+  renderResults();
+}
+
+function viewAllHistory() {
+  state.results = state.history;
+  switchTab('results');
+  document.getElementById('loading-area').style.display = 'none';
+  document.getElementById('no-results').style.display = 'none';
+  renderResults();
+}
+
+// ── PDF Export ────────────────────────────────────────────────────────────────
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const results = state.results;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  const W=210, M=20, CW=W-M*2;
+  let y=20;
+
+  // helpers
+  const BLACK=[0,0,0], DARK=[30,30,30], GREY=[80,80,80], LGREY=[140,140,140], LINE=[200,200,200];
+  const SEV_COLOR={CRITICAL:[180,0,0], HIGH:[180,80,0], MEDIUM:[140,110,0], LOW:[0,120,50]};
+
+  const safe = t => String(t||'').replace(/[^\x20-\x7E]/g, '');
+  const nl = (h=5) => { y+=h; if(y>272){ addPageHeader(); } };
+  const hline = (col=LINE, lw=0.2) => {
+    doc.setDrawColor(...col); doc.setLineWidth(lw);
+    doc.line(M, y, W-M, y); nl(4);
+  };
+  const label = (txt, val, lw=0.35) => {
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(...GREY);
+    doc.text(safe(txt), M, y);
+    doc.setFont('helvetica','normal'); doc.setTextColor(...DARK);
+    const lines = doc.splitTextToSize(safe(val), CW-35);
+    lines.forEach((l,i)=>{ doc.text(l, M+35, y); if(i<lines.length-1) nl(5); });
+    nl(6);
+  };
+  const sectionTitle = (txt) => {
+    nl(2);
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(...GREY);
+    doc.text(safe(txt).toUpperCase(), M, y); nl(4);
+    doc.setDrawColor(...LGREY); doc.setLineWidth(0.2); doc.line(M, y, W-M, y); nl(4);
+  };
+  const bodyText = (txt) => {
+    doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.setTextColor(...DARK);
+    doc.splitTextToSize(safe(txt), CW).forEach(l=>{ doc.text(l, M, y); nl(5); });
+  };
+
+  // ── Page header/footer helpers ─────────────────────────────────────────────
+  function addPageHeader() {
+    doc.addPage(); y=16;
+    doc.setFontSize(7); doc.setFont('helvetica','normal'); doc.setTextColor(...LGREY);
+    doc.text('AI Threat Risk Scoring Report  —  Confidential', M, y);
+    doc.text(new Date().toLocaleDateString(), W-M, y, {align:'right'});
+    nl(6);
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M,y,W-M,y); nl(6);
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // COVER PAGE
+  // ══════════════════════════════════════════════════════════════════════════
+  y = 55;
+  doc.setFontSize(22); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+  doc.text('AI THREAT RISK SCORING', M, y); nl(10);
+  doc.setFontSize(22); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+  doc.text('SYSTEM REPORT', M, y); nl(14);
+
+  doc.setDrawColor(...BLACK); doc.setLineWidth(0.8); doc.line(M, y, M+80, y); nl(10);
+
+  doc.setFontSize(10); doc.setFont('helvetica','normal'); doc.setTextColor(...GREY);
+  doc.text('Prepared by: AI Threat Scoring System', M, y); nl(7);
+  doc.text(`Date: ${new Date().toDateString()}`, M, y); nl(7);
+  doc.text(`Total Indicators Analyzed: ${results.length}`, M, y); nl(7);
+  doc.text('Powered by: Groq + LLaMA 3.3 70B', M, y); nl(7);
+  doc.text('Event: Novathon Hackathon 1.0', M, y); nl(30);
+
+  // Summary table on cover
+  doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M,y,W-M,y); nl(8);
+  doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+  doc.text('EXECUTIVE SUMMARY', M, y); nl(10);
+
+  const counts={CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0};
+  results.forEach(r=>{ if(counts[r.severity]!==undefined) counts[r.severity]++; });
+  const avg = results.length ? Math.round(results.reduce((a,r)=>a+r.risk_score,0)/results.length) : 0;
+  const totalHigh = counts.CRITICAL + counts.HIGH;
+
+  // Summary key-value block
+  const summaryRows = [
+    ['Total Indicators Analyzed:', String(results.length)],
+    ['Critical Severity:', String(counts.CRITICAL)],
+    ['High Severity:', String(counts.HIGH)],
+    ['Medium Severity:', String(counts.MEDIUM)],
+    ['Low Severity:', String(counts.LOW)],
+    ['Average Risk Score:', `${avg} / 100`],
+    ['High + Critical Count:', String(totalHigh)],
+  ];
+  summaryRows.forEach(([k,v])=>{
+    doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(...GREY);
+    doc.text(k, M, y);
+    doc.setFont('helvetica','normal'); doc.setTextColor(...DARK);
+    doc.text(v, M+70, y); nl(7);
+  });
+
+  nl(10);
+  doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M,y,W-M,y); nl(8);
+  doc.setFontSize(9); doc.setFont('helvetica','italic'); doc.setTextColor(...LGREY);
+  doc.text('This report is generated automatically and intended for security review purposes only.', M, y); nl(6);
+  doc.text('All findings should be verified by a qualified security analyst before action is taken.', M, y);
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // INDIVIDUAL RESULTS — one per page section
+  // ══════════════════════════════════════════════════════════════════════════
+  addPageHeader();
+  doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+  doc.text('INDIVIDUAL THREAT INDICATOR RESULTS', M, y); nl(10);
+  hline(BLACK, 0.5);
+
+  for(let i=0; i<results.length; i++){
+    const r = results[i];
+    const sevColor = SEV_COLOR[r.severity] || [0,0,0];
+
+    if(y > 230){ addPageHeader(); }
+
+    // ── Indicator header ───────────────────────────────────────────────────
+    nl(2);
+    doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+    doc.text(`${i+1}.  ${safe(r.type)} — ${safe(r.value)}`, M, y); nl(7);
+
+    // Severity badge (text only, no box)
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(...sevColor);
+    doc.text(`Severity: ${r.severity}   |   Risk Score: ${r.risk_score}/100   |   Confidence: ${r.confidence}%`, M, y);
+    nl(8);
+
+    // ── Fields ─────────────────────────────────────────────────────────────
+    label('Threat Category:', r.threat_category);
+    if(r.mitre_tags?.length) label('MITRE ATT&CK:', r.mitre_tags.join(', '));
+
+    sectionTitle('Analysis');
+    bodyText(r.reasoning);
+
+    if(r.ioc_details){
+      sectionTitle('IOC Detail');
+      bodyText(r.ioc_details);
+    }
+
+    if(r.recommendations?.length){
+      sectionTitle('Remediation Steps');
+      r.recommendations.forEach((rec, ri)=>{
+        doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.setTextColor(...DARK);
+        const lines = doc.splitTextToSize(`${ri+1}.  ${safe(rec)}`, CW-6);
+        lines.forEach(l=>{ if(y>272) addPageHeader(); doc.text(l, M+4, y); nl(5); });
+      });
+    }
+
+    nl(4);
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M,y,W-M,y); nl(8);
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // FOOTER on every page
+  // ══════════════════════════════════════════════════════════════════════════
+  const pages = doc.getNumberOfPages();
+  for(let p=1; p<=pages; p++){
+    doc.setPage(p);
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M,285,W-M,285);
+    doc.setFontSize(7); doc.setFont('helvetica','normal'); doc.setTextColor(...LGREY);
+    doc.text('AI Threat Risk Scoring System  |  Novathon Hackathon 1.0  |  Confidential', M, 290);
+    doc.text(`Page ${p} of ${pages}`, W-M, 290, {align:'right'});
+  }
+
+  doc.save(`threat-risk-report-${new Date().toISOString().slice(0,10)}.pdf`);
+}
+
+init();
+</script>
+</body>
+</html>
